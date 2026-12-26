@@ -1,0 +1,14 @@
+tranche: mmtc
+cookie: 0x4D4D
+reseau_capteurs: 10.10.0.0/24
+flux_autorises:
+  - nom: mesures
+    source: 10.10.0.0/24
+    destination: 10.20.0.10
+    protocole: udp
+    port: 5683
+  - nom: admin_ssh
+    source: 10.20.0.20
+    destination: 10.10.0.0/24
+    protocole: tcp
+    port: 22
