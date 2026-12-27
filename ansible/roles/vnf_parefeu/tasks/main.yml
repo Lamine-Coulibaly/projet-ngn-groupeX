@@ -1,0 +1,59 @@
+- name: Construire l'image
+  community.docker.docker_image:
+    name: tp8/fw-nft:1.0
+    source: build
+    build:
+      path: "{{ racine }}/vnf"
+      network: host
+
+- name: Creer le dossier de configuration
+  ansible.builtin.file:
+    path: "{{ racine }}/vnf/conf"
+    state: directory
+    mode: "0755"
+
+- name: Generer les regles nftables
+  ansible.builtin.template:
+    src: "{{ racine }}/vnf/nftables.conf.j2"
+    dest: "{{ racine }}/vnf/conf/nftables.conf"
+    mode: "0644"
+  vars:
+    flux_autorises: "{{ politique_mmtc.flux_autorises }}"
+  notify: Recharger nftables
+
+- name: Demarrer le pare-feu
+  community.docker.docker_container:
+    name: fw
+    image: tp8/fw-nft:1.0
+    state: started
+    network_mode: none
+    capabilities: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    volumes:
+      - "{{ racine | realpath }}/vnf/conf:/etc/tranche:ro"
+
+- name: Attendre la reference des regles
+  ansible.builtin.command: docker exec fw test -s /run/tranche.ref
+  register: pret
+  until: pret.rc == 0
+  retries: 10
+  delay: 1
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Detecter une derive des regles actives
+  ansible.builtin.command: docker exec fw sh -c 'nft -s list ruleset | diff /run/tranche.ref -'
+  register: derive
+  check_mode: false
+  failed_when: derive.rc > 1
+  changed_when: derive.rc != 0
+  notify: Recharger nftables
+
+- name: Afficher la derive
+  ansible.builtin.debug:
+    var: derive.stdout_lines
+  when: derive.rc != 0
+
+- name: Appliquer les rechargements
+  ansible.builtin.meta: flush_handlers
