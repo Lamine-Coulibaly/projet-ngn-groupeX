@@ -1,0 +1,14 @@
+flush ruleset
+table inet tranche_mmtc {
+  counter mesures_ok { }
+  counter refus { }
+  chain input { type filter hook input priority 0; policy drop; }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+    ct state established,related accept
+{% for f in flux_autorises %}
+    ip saddr {{ f.source }} ip daddr {{ f.destination }} {{ f.protocole }} dport {{ f.port }} {% if f.nom == 'mesures' %}counter name mesures_ok {% endif %}accept
+{% endfor %}
+    counter name refus drop
+  }
+}

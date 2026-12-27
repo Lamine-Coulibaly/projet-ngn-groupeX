@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import os
 from subprocess import run, check_call, DEVNULL
 from mininet.net import Mininet
 from mininet.node import RemoteController, OVSSwitch
@@ -34,7 +35,7 @@ try:
     run(["docker", "rm", "-f", "fw"], stdout=DEVNULL, stderr=DEVNULL)
     check_call(["docker", "run", "-d", "--name", "fw", "--network", "none",
                 "--cap-add", "NET_ADMIN", "--sysctl", "net.ipv4.ip_forward=1",
-                "tp8/fw-nft:1.0"])
+                "-v", os.path.abspath("vnf/conf") + ":/etc/tranche:ro", "tp8/fw-nft:1.0"])
     check_call(["ovs-docker", "add-port", "s3", "eth1", "fw", "--ipaddress=10.10.0.254/24"])
     check_call(["ovs-docker", "add-port", "s4", "eth2", "fw", "--ipaddress=10.20.0.254/24"])
     CLI(net)

@@ -1,3 +1,3 @@
 FROM alpine:3.20
 RUN apk add --no-cache nftables iproute2
-CMD ["sleep", "infinity"]
+CMD ["sh", "-c", "nft -f /etc/tranche/nftables.conf && exec sleep infinity"]
