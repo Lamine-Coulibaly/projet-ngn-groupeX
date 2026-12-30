@@ -1,0 +1,3 @@
+- name: Recharger nftables
+  ansible.builtin.command: docker exec fw sh -c 'nft -f /etc/tranche/nftables.conf && nft -s list ruleset > /run/tranche.ref'
+  changed_when: true

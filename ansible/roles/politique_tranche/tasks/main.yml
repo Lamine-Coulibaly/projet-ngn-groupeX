@@ -1,0 +1,21 @@
+- name: Lire la politique courante
+  ansible.builtin.uri:
+    url: "{{ ryu_api }}/tranche/mmtc/politique"
+    return_content: true
+  register: courante
+  check_mode: false
+
+- name: Signaler un ecart de politique
+  ansible.builtin.debug:
+    msg: "La politique du controleur differe du fichier"
+  when: courante.json != politique_mmtc
+  changed_when: true
+
+- name: Appliquer la politique si elle differe
+  ansible.builtin.uri:
+    url: "{{ ryu_api }}/tranche/mmtc/politique"
+    method: PUT
+    body_format: json
+    body: "{{ politique_mmtc }}"
+  when: courante.json != politique_mmtc
+  changed_when: true

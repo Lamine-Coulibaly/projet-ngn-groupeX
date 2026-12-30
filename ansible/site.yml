@@ -1,0 +1,9 @@
+- hosts: localhost
+  gather_facts: false
+  vars:
+    ryu_api: http://127.0.0.1:8080
+    racine: "{{ playbook_dir }}/.."
+    politique_mmtc: "{{ lookup('file', playbook_dir ~ '/../controleur/politique_mmtc.yml') | from_yaml }}"
+  roles:
+    - vnf_parefeu
+    - politique_tranche
